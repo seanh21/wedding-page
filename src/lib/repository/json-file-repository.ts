@@ -6,11 +6,12 @@ import type {
   AudioSettings,
   AudioTrack,
   GalleryData,
+  GuestUploadGrant,
   MediaItem,
   SiteSettings,
   WeddingSection,
 } from "@/types/gallery";
-import type { GalleryRepository } from "./types";
+import type { GalleryRepository, ReserveSlotResult } from "./types";
 
 const DATA_FILE_PATH = path.join(process.cwd(), "data", "gallery.json");
 
@@ -65,6 +66,9 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     const audioTracks: AudioTrack[] = Array.isArray(parsed.audioTracks)
       ? parsed.audioTracks
       : cloneData(defaultSeedData.audioTracks);
+    const guestGrants: GuestUploadGrant[] = Array.isArray(parsed.guestGrants)
+      ? parsed.guestGrants
+      : [];
 
     return {
       settings: parsed.settings ?? cloneData(defaultSeedData.settings),
@@ -76,6 +80,7 @@ export class JsonFileGalleryRepository implements GalleryRepository {
       media: Array.isArray(parsed.media)
         ? parsed.media
         : cloneData(defaultSeedData.media),
+      guestGrants,
     };
   }
 
@@ -90,14 +95,14 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     } catch (error) {
       const nodeError = error as NodeJS.ErrnoException;
       if (nodeError.code === "ENOENT") {
-        const seeded = cloneData(defaultSeedData);
+        const seeded = this.normalizeAudioFields(cloneData(defaultSeedData));
         await this.persist(seeded);
         return cloneData(seeded);
       }
       if (this.inMemoryFallback) {
         return cloneData(this.inMemoryFallback);
       }
-      const seeded = cloneData(defaultSeedData);
+      const seeded = this.normalizeAudioFields(cloneData(defaultSeedData));
       this.inMemoryFallback = seeded;
       return cloneData(seeded);
     }
@@ -133,6 +138,7 @@ export class JsonFileGalleryRepository implements GalleryRepository {
       audioTracks: [...data.audioTracks],
       sections: [...data.sections].sort((a, b) => a.order - b.order),
       media: [...data.media].sort((a, b) => a.order - b.order),
+      guestGrants: [...(data.guestGrants ?? [])],
     };
   }
 
@@ -141,7 +147,10 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     const visibleSections = data.sections.filter((s) => s.visible);
     const visibleIds = new Set(visibleSections.map((s) => s.id));
     const visibleMedia = data.media.filter(
-      (m) => m.visible && visibleIds.has(m.sectionId)
+      (m) =>
+        m.visible &&
+        m.approvalStatus !== "pending" &&
+        visibleIds.has(m.sectionId)
     );
     return {
       settings: data.settings,
@@ -338,6 +347,12 @@ export class JsonFileGalleryRepository implements GalleryRepository {
       data.sections = normalizeSectionOrders(
         data.sections.filter((s) => s.id !== id)
       );
+      if (Array.isArray(data.guestGrants)) {
+        data.guestGrants = data.guestGrants.map((grant) => ({
+          ...grant,
+          allowedSectionIds: grant.allowedSectionIds.filter((secId) => secId !== id),
+        }));
+      }
       await this.persist(data);
       return { deleted: true, reassignedCount, removedMediaCount };
     });
@@ -470,9 +485,156 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     });
   }
 
+  async reviewMedia(
+    id: string,
+    action: "approve" | "reject",
+    options?: { publish?: boolean }
+  ): Promise<{ action: "approve" | "reject"; item: MediaItem } | null> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const idx = data.media.findIndex((m) => m.id === id);
+      if (idx === -1) return null;
+      const target = data.media[idx];
+
+      if (action === "reject") {
+        data.media = normalizeMediaOrders(
+          data.media.filter((m) => m.id !== id),
+          target.sectionId
+        );
+        await this.persist(data);
+        return { action: "reject", item: target };
+      }
+
+      const approved: MediaItem = {
+        ...target,
+        approvalStatus: "approved",
+        visible: options?.publish !== false,
+      };
+      data.media[idx] = approved;
+      await this.persist(data);
+      return { action: "approve", item: approved };
+    });
+  }
+
+  async listGuestGrants(): Promise<GuestUploadGrant[]> {
+    const data = await this.ensureLoaded();
+    return [...(data.guestGrants ?? [])].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+  }
+
+  async getGuestGrantById(id: string): Promise<GuestUploadGrant | null> {
+    const data = await this.ensureLoaded();
+    return (data.guestGrants ?? []).find((g) => g.id === id) ?? null;
+  }
+
+  async findGuestGrantByUsername(
+    username: string
+  ): Promise<GuestUploadGrant | null> {
+    const normalized = username.trim().toLowerCase();
+    if (!normalized) return null;
+    const data = await this.ensureLoaded();
+    return (
+      (data.guestGrants ?? []).find(
+        (g) => g.username.toLowerCase() === normalized
+      ) ?? null
+    );
+  }
+
+  async createGuestGrant(
+    input: Omit<GuestUploadGrant, "id" | "createdAt" | "uploadedCount">
+  ): Promise<GuestUploadGrant> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const grant: GuestUploadGrant = {
+        ...input,
+        id: `gst-${randomUUID().slice(0, 8)}`,
+        createdAt: new Date().toISOString(),
+        uploadedCount: 0,
+      };
+      data.guestGrants = [grant, ...(data.guestGrants ?? [])];
+      await this.persist(data);
+      return grant;
+    });
+  }
+
+  async revokeGuestGrant(id: string): Promise<GuestUploadGrant | null> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const grants = data.guestGrants ?? [];
+      const idx = grants.findIndex((g) => g.id === id);
+      if (idx === -1) return null;
+      const updated: GuestUploadGrant = {
+        ...grants[idx],
+        revokedAt: grants[idx].revokedAt || new Date().toISOString(),
+      };
+      grants[idx] = updated;
+      data.guestGrants = grants;
+      await this.persist(data);
+      return updated;
+    });
+  }
+
+  async deleteGuestGrant(id: string): Promise<boolean> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const grants = data.guestGrants ?? [];
+      const next = grants.filter((g) => g.id !== id);
+      if (next.length === grants.length) return false;
+      data.guestGrants = next;
+      await this.persist(data);
+      return true;
+    });
+  }
+
+  async reserveGuestUploadSlot(grantId: string): Promise<ReserveSlotResult> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const grants = data.guestGrants ?? [];
+      const idx = grants.findIndex((g) => g.id === grantId);
+      if (idx === -1) return { ok: false, reason: "not_found" };
+      const grant = grants[idx];
+      if (grant.revokedAt) return { ok: false, reason: "revoked" };
+      if (Date.parse(grant.expiresAt) <= Date.now()) {
+        return { ok: false, reason: "expired" };
+      }
+      if (grant.uploadedCount >= grant.maxFiles) {
+        return { ok: false, reason: "limit_reached" };
+      }
+
+      const updated: GuestUploadGrant = {
+        ...grant,
+        uploadedCount: grant.uploadedCount + 1,
+        lastUsedAt: new Date().toISOString(),
+      };
+      grants[idx] = updated;
+      data.guestGrants = grants;
+      await this.persist(data);
+      return { ok: true, grant: updated };
+    });
+  }
+
+  async releaseGuestUploadSlot(grantId: string): Promise<void> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const grants = data.guestGrants ?? [];
+      const idx = grants.findIndex((g) => g.id === grantId);
+      if (idx === -1) return;
+      grants[idx] = {
+        ...grants[idx],
+        uploadedCount: Math.max(0, grants[idx].uploadedCount - 1),
+      };
+      data.guestGrants = grants;
+      await this.persist(data);
+    });
+  }
+
   async resetToSeed(): Promise<GalleryData> {
     return this.runSerialized(async () => {
-      const seeded = cloneData(defaultSeedData);
+      const seeded = this.normalizeAudioFields({
+        ...cloneData(defaultSeedData),
+        guestGrants: [],
+      });
       await this.persist(seeded);
       return cloneData(seeded);
     });

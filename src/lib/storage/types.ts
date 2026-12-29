@@ -9,6 +9,7 @@ export interface UploadInput {
   mimeType: string;
   bytes: Buffer;
   kind: MediaKind | "audio";
+  maxBytes?: number;
 }
 
 export interface UploadResult {

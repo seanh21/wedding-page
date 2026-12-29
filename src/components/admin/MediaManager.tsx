@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   Eye,
   EyeOff,
   Link2,
@@ -38,7 +39,9 @@ export function MediaManager({
   onNotify,
 }: MediaManagerProps) {
   const [sectionFilter, setSectionFilter] = useState<string>("all");
-  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "visible" | "hidden">("all");
+  const [visibilityFilter, setVisibilityFilter] = useState<
+    "all" | "visible" | "hidden" | "pending"
+  >("all");
   const [sideFilter, setSideFilter] = useState<"all" | MediaSide>("all");
   const [perspectiveFilter, setPerspectiveFilter] = useState<"all" | MediaPerspective>("all");
   const [kindFilter, setKindFilter] = useState<"all" | MediaKind>("all");
@@ -85,9 +88,11 @@ export function MediaManager({
       .filter((m) =>
         visibilityFilter === "all"
           ? true
-          : visibilityFilter === "visible"
-            ? m.visible
-            : !m.visible
+          : visibilityFilter === "pending"
+            ? m.approvalStatus === "pending"
+            : visibilityFilter === "visible"
+              ? m.visible && m.approvalStatus !== "pending"
+              : !m.visible
       )
       .filter((m) => sideFilter === "all" || m.side === sideFilter)
       .filter((m) => perspectiveFilter === "all" || m.perspective === perspectiveFilter)
@@ -148,6 +153,33 @@ export function MediaManager({
       onNotify(`Deleted "${item.title}".`);
     } catch {
       onNotify("Could not delete media item.", "error");
+    }
+  };
+
+  const reviewItem = async (item: MediaItem, action: "approve" | "reject") => {
+    if (
+      action === "reject" &&
+      !window.confirm(
+        `Reject and permanently delete "${item.title}"? This removes the file from storage.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/media/${item.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, publish: true }),
+      });
+      if (!res.ok) throw new Error("Review failed");
+      await onRefresh();
+      onNotify(
+        action === "approve"
+          ? `Approved & published "${item.title}".`
+          : `Rejected and deleted "${item.title}".`
+      );
+    } catch {
+      onNotify("Could not complete media review.", "error");
     }
   };
 
@@ -302,12 +334,15 @@ export function MediaManager({
           aria-label="Filter by visibility"
           value={visibilityFilter}
           onChange={(e) =>
-            setVisibilityFilter(e.target.value as "all" | "visible" | "hidden")
+            setVisibilityFilter(
+              e.target.value as "all" | "visible" | "hidden" | "pending"
+            )
           }
         >
-          <option value="all">All Visibility</option>
+          <option value="all">All Status</option>
           <option value="visible">Visible only</option>
           <option value="hidden">Hidden only</option>
+          <option value="pending">Pending Approval</option>
         </select>
 
         <select
@@ -390,9 +425,20 @@ export function MediaManager({
                   <div className="admin-inline-row">
                     <span
                       className="status-chip"
-                      data-visible={item.visible ? "true" : "false"}
+                      data-tone={
+                        item.approvalStatus === "pending" ? "pending" : undefined
+                      }
+                      data-visible={
+                        item.visible && item.approvalStatus !== "pending"
+                          ? "true"
+                          : "false"
+                      }
                     >
-                      {item.visible ? "Visible" : "Hidden"}
+                      {item.approvalStatus === "pending"
+                        ? "Pending Approval"
+                        : item.visible
+                          ? "Visible"
+                          : "Hidden"}
                     </span>
                     <span
                       style={{
@@ -402,7 +448,9 @@ export function MediaManager({
                         color: "var(--muted-stone)",
                       }}
                     >
-                      {item.storageProvider}
+                      {item.uploadedByGuestName
+                        ? `Guest · ${item.uploadedByGuestName}`
+                        : item.storageProvider}
                     </span>
                   </div>
                   <h3 className="admin-media-title">{item.title}</h3>
@@ -500,23 +548,48 @@ export function MediaManager({
                 </div>
 
                 <div className="admin-inline-row">
-                  <button
-                    type="button"
-                    className="admin-btn"
-                    data-size="sm"
-                    onClick={() =>
-                      patchItem(
-                        item.id,
-                        { visible: !item.visible },
-                        !item.visible
-                          ? `"${item.title}" is now visible.`
-                          : `"${item.title}" is now hidden.`
-                      )
-                    }
-                  >
-                    {item.visible ? <EyeOff size={13} /> : <Eye size={13} />}
-                    {item.visible ? "Hide" : "Show"}
-                  </button>
+                  {item.approvalStatus === "pending" ? (
+                    <div style={{ display: "inline-flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        data-variant="primary"
+                        data-size="sm"
+                        onClick={() => reviewItem(item, "approve")}
+                      >
+                        <Check size={13} />
+                        Approve &amp; Publish
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        data-variant="danger"
+                        data-size="sm"
+                        onClick={() => reviewItem(item, "reject")}
+                      >
+                        <Trash2 size={13} />
+                        Reject &amp; Delete
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      data-size="sm"
+                      onClick={() =>
+                        patchItem(
+                          item.id,
+                          { visible: !item.visible },
+                          !item.visible
+                            ? `"${item.title}" is now visible.`
+                            : `"${item.title}" is now hidden.`
+                        )
+                      }
+                    >
+                      {item.visible ? <EyeOff size={13} /> : <Eye size={13} />}
+                      {item.visible ? "Hide" : "Show"}
+                    </button>
+                  )}
                   <div style={{ display: "inline-flex", gap: "0.35rem" }}>
                     <button
                       type="button"

@@ -278,7 +278,14 @@ export function HamburgerMenu({
         </div>
 
         <div className="nav-drawer-footer">
-          <span style={{ color: "var(--muted-stone)" }}>Manage chapters & media</span>
+          <Link
+            href="/upload"
+            className="drawer-admin-link"
+            id="drawer-guest-upload-link"
+            style={{ color: "var(--muted-stone)" }}
+          >
+            Guest Upload
+          </Link>
           <Link href="/admin" className="drawer-admin-link" id="drawer-admin-link">
             <Settings2 size={15} />
             Admin Studio

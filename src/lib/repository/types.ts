@@ -2,10 +2,15 @@ import type {
   AudioSettings,
   AudioTrack,
   GalleryData,
+  GuestUploadGrant,
   MediaItem,
   SiteSettings,
   WeddingSection,
 } from "@/types/gallery";
+
+export type ReserveSlotResult =
+  | { ok: true; grant: GuestUploadGrant }
+  | { ok: false; reason: "not_found" | "revoked" | "expired" | "limit_reached" };
 
 /**
  * Persistence contract for gallery data.
@@ -51,7 +56,23 @@ export interface GalleryRepository {
     patch: Partial<Omit<MediaItem, "id" | "createdAt">>
   ): Promise<MediaItem | null>;
   deleteMedia(id: string): Promise<MediaItem | null>;
+  reviewMedia(
+    id: string,
+    action: "approve" | "reject",
+    options?: { publish?: boolean }
+  ): Promise<{ action: "approve" | "reject"; item: MediaItem } | null>;
   reorderMedia(sectionId: string, orderedIds: string[]): Promise<MediaItem[]>;
+
+  listGuestGrants(): Promise<GuestUploadGrant[]>;
+  getGuestGrantById(id: string): Promise<GuestUploadGrant | null>;
+  findGuestGrantByUsername(username: string): Promise<GuestUploadGrant | null>;
+  createGuestGrant(
+    input: Omit<GuestUploadGrant, "id" | "createdAt" | "uploadedCount">
+  ): Promise<GuestUploadGrant>;
+  revokeGuestGrant(id: string): Promise<GuestUploadGrant | null>;
+  deleteGuestGrant(id: string): Promise<boolean>;
+  reserveGuestUploadSlot(grantId: string): Promise<ReserveSlotResult>;
+  releaseGuestUploadSlot(grantId: string): Promise<void>;
 
   resetToSeed(): Promise<GalleryData>;
 }

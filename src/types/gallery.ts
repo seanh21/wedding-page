@@ -59,6 +59,38 @@ export interface WeddingSection {
   audioTrackId?: string | null;
 }
 
+export type MediaApprovalStatus = "approved" | "pending";
+export type GuestGrantStatus = "active" | "expired" | "revoked" | "limit-reached";
+
+export interface GuestUploadGrant {
+  id: string;
+  guestName: string;
+  username: string;
+  passcodeSalt: string;
+  passcodeHash: string;
+  createdAt: string;
+  expiresAt: string;
+  durationMinutes: number;
+  revokedAt?: string;
+  maxFiles: number;
+  maxFileSizeMb: number;
+  uploadedCount: number;
+  allowedSectionIds: string[];
+  sideRule: MediaSide;
+  perspectiveRule: MediaPerspective;
+  requireApproval: boolean;
+  lastUsedAt?: string;
+}
+
+export type GuestGrantSummary = Omit<
+  GuestUploadGrant,
+  "passcodeSalt" | "passcodeHash"
+> & {
+  status: GuestGrantStatus;
+  remainingFiles: number;
+  remainingMs: number;
+};
+
 export interface MediaItem {
   id: string;
   sectionId: string;
@@ -80,6 +112,9 @@ export interface MediaItem {
   credit?: string;
   capturedAt?: string;
   featured?: boolean;
+  approvalStatus?: MediaApprovalStatus;
+  uploadedByGuestId?: string;
+  uploadedByGuestName?: string;
   createdAt: string;
 }
 
@@ -100,6 +135,7 @@ export interface GalleryData {
   audioTracks: AudioTrack[];
   sections: WeddingSection[];
   media: MediaItem[];
+  guestGrants?: GuestUploadGrant[];
 }
 
 export interface GalleryFilterState {

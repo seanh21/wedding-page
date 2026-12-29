@@ -15,7 +15,9 @@ export async function GET(req: NextRequest) {
       );
     }
     const data = await galleryRepository.getAll();
-    return NextResponse.json(data);
+    const { guestGrants: _omit, ...safeData } = data;
+    void _omit;
+    return NextResponse.json(safeData);
   }
   const data = await galleryRepository.getPublic();
   return NextResponse.json(data);

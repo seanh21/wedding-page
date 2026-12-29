@@ -19,12 +19,16 @@ A Next.js (App Router, TypeScript, Vanilla CSS) boilerplate for hosting wedding 
     - Dual-deck equal-power crossfade engine (`src/lib/audio-engine.ts`) smoothly fades out the outgoing song and fades in the incoming song as guests scroll between chapters.
     - Falls back to a configurable **Universal Song** on the hero, footer, and any section without custom audio (or fades to silence for muted sections).
     - Controlled via the discreet bottom-left soundtrack pill and synced volume/play controls inside the hamburger drawer.
-- **Admin Studio (`/admin`)**
+- **Admin Studio (`/admin` — Super User Login)**
   - **Add, edit, show/hide, delete, and reorder sections** (drag-and-drop or arrow controls) with safe media reassignment on delete and per-section soundtrack assignment.
   - **Section Background Picker**: solid color presets & custom color picker, gradients, textured tone, or background image (from gallery or any S3/R2 URL) with overlay opacity slider, light/dark text contrast toggle, and live preview.
-  - **Media Library**: upload files via active storage adapter OR link S3 / R2 / Cloudflare Stream / external URLs; toggle item visibility; move items between sections; reorder within a section; quick-tag `Side` and `View`.
+  - **Media Library**: upload files via active storage adapter OR link S3 / R2 / Cloudflare Stream / external URLs; toggle item visibility; filter by **Pending Approval**; approve or reject & delete guest submissions; move items between sections; reorder within a section; quick-tag `Side` and `View`.
   - **Soundtrack & Audio Manager**: choose the **Universal Song**, adjust crossfade duration (`0.5s`–`4.0s`) and default volume, assign songs or silence per section, preview tracks, and upload MP3/M4A/OGG/WAV/AAC/FLAC files or link S3/R2 audio URLs.
+  - **Guest Access & Approvals**: issue **transient guest upload logins** (defaults: `10` files, `10 MB` per file, `2 hours` expiry) scoped to selected sections, Side (`bride`/`groom`/`both`), Perspective (`guest-view`/`main-event`/`both`), and optional Super User approval. Terminate any login immediately, issue fresh credentials at any time, and approve or reject guest media (rejecting permanently deletes the entry and stored file).
   - **Hero & Storage Panel**: customize hero details, inspect non-secret storage adapter configuration checklists, and restore default demo data.
+- **Guest Upload Portal (`/upload`)**
+  - Guests sign in using their temporary username and passcode (from the drawer's **Guest Upload** link or a direct `/upload?user=...` invite link).
+  - Displays live expiration countdown, quota progress bar (`files used / max files`), per-file MB limit, only the sections granted by the Super User, and locked/selectable `Side` & `Perspective` rules.
 
 ## Quick Start
 
@@ -35,9 +39,10 @@ npm run dev
 
 Open:
 - Public Gallery: `http://localhost:3000`
-- Admin Studio: `http://localhost:3000/admin`
+- Guest Upload Portal: `http://localhost:3000/upload`
+- Admin Studio (Super User): `http://localhost:3000/admin`
 
-## Environment & Admin Security
+## Environment & Super User Security
 
 Copy `.env.example` to `.env.local`:
 
@@ -45,8 +50,18 @@ Copy `.env.example` to `.env.local`:
 cp .env.example .env.local
 ```
 
-- When `ADMIN_PASSWORD` is **unset**, `/admin` opens immediately in Demo Mode (showing a banner reminder).
-- When `ADMIN_PASSWORD` is **set**, `/admin` and all mutating `/api/*` routes require signing in via an HttpOnly HMAC-SHA256 session cookie. Set `ADMIN_SESSION_SECRET` to a random string in production.
+Set explicit Super User credentials in `.env.local` (or your hosting provider's environment variables):
+
+```env
+SUPER_ADMIN_USERNAME=your-super-username
+SUPER_ADMIN_PASSWORD=your-strong-password
+ADMIN_SESSION_SECRET=long-random-secret
+```
+
+- Login is **always required** for `/admin` and all Super User `/api/*` routes (using HttpOnly HMAC-SHA256 cookies).
+- In **production**, if `SUPER_ADMIN_PASSWORD` is missing, login fails closed (`HTTP 503`).
+- In **local development** only (`NODE_ENV !== "production"`), if unset, it falls back to `admin` / `wedding-admin` with an on-screen reminder banner.
+- Transient guest passcodes are hashed with `crypto.scryptSync` and checked live against the repository so revoking a login terminates access immediately.
 
 ## Pluggable Storage Adapters (`src/lib/storage/`)
 

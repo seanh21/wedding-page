@@ -77,8 +77,10 @@ export class LocalDiskStorageAdapter implements MediaStorageAdapter {
         `Unsupported file type (${input.mimeType}). Upload JPG, PNG, WebP, AVIF, GIF, MP4, WebM, MOV, MP3, M4A, OGG, WAV, AAC, or FLAC.`
       );
     }
-    if (input.bytes.byteLength > MAX_UPLOAD_BYTES) {
-      throw new Error("File exceeds the 100 MB local upload limit.");
+    const limit = input.maxBytes ?? MAX_UPLOAD_BYTES;
+    if (input.bytes.byteLength > limit) {
+      const limitMb = Number((limit / (1024 * 1024)).toFixed(1));
+      throw new Error(`File exceeds the ${limitMb} MB upload limit.`);
     }
 
     await fs.mkdir(UPLOAD_DIR, { recursive: true });
