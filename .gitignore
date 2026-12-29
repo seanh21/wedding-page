@@ -30,8 +30,13 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (keep .env.example committed)
 .env*
+!.env.example
+
+# runtime uploads (keep directory placeholder)
+/public/uploads/*
+!/public/uploads/.gitkeep
 
 # vercel
 .vercel

@@ -1,0 +1,45 @@
+:root {
+  /* Typography */
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Editorial Palette */
+  --ivory: #fcfaf6;
+  --alabaster: #faf6f0;
+  --champagne: #efe5d5;
+  --travertine: #e4d6c2;
+  --sand: #cbb79c;
+  --olive: #6e735c;
+  --olive-dark: #4f5442;
+  --bronze: #8e6f4a;
+  --bronze-soft: #b39268;
+  --espresso: #1c1917;
+  --charcoal: #2c2622;
+  --muted-stone: #6d645b;
+  --border-light: rgba(44, 38, 34, 0.12);
+  --border-dark: rgba(252, 250, 246, 0.16);
+
+  /* Semantic Status */
+  --status-success: #3e6b4f;
+  --status-success-bg: rgba(62, 107, 79, 0.11);
+  --status-warn: #8c5f21;
+  --status-warn-bg: rgba(179, 146, 104, 0.16);
+  --status-danger: #99392f;
+  --status-danger-bg: rgba(153, 57, 47, 0.1);
+
+  /* Spacing & Layout */
+  --container-max: 1360px;
+  --gutter: clamp(1.25rem, 3.5vw, 3.25rem);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-soft: 0 12px 32px rgba(28, 25, 23, 0.08);
+  --shadow-float: 0 18px 48px rgba(20, 17, 14, 0.22);
+  --shadow-modal: 0 30px 90px rgba(0, 0, 0, 0.55);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}

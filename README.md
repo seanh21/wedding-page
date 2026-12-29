@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wedding Photo & Video Gallery Boilerplate
 
-## Getting Started
+A Next.js (App Router, TypeScript, Vanilla CSS) boilerplate for hosting wedding photography and films — featuring an editorial public showcase, sticky section headers, dual metadata toggles (**Bride's / Groom's / Both** and **Main Event / Guest View / Both**), a zoomable lightbox modal with side navigation arrows, a built-in **Admin Studio**, and pluggable storage adapters for **Local Disk**, **Amazon S3**, **Cloudflare R2**, and **Cloudflare Stream**.
 
-First, run the development server:
+## Features
+
+- **Editorial Landing Showcase (`/`)**
+  - Full-viewport wedding hero previewing the entire day with miniature chapter cards.
+  - Strictly minimal top chrome on the landing viewport: **only a floating hamburger icon**, opening a slide-over drawer with every visible section in admin-defined order.
+  - Scroll down smoothly through sections whose titles remain **sticky at the top of each section** as you browse through its photos and films.
+  - Scroll-revealed dual filter dock:
+    - **Side**: `Both` · `Bride's Side` · `Groom's Side`
+    - **View**: `Both` · `Main Event` · `Guest View`
+  - **Zoomable Lightbox Modal**:
+    - Zoom buttons (`−`, readout, `+`, reset), mouse-wheel zoom, double-click zoom (`1x` ↔ `2.25x`), and pointer drag-to-pan.
+    - Left & right navigation arrows stepping seamlessly across every visible filtered item (plus keyboard `←`, `→`, `Esc`, `+`, `-`, `0`, and touch swipe).
+    - Plays native MP4/WebM videos (Local, S3, R2) and Cloudflare Stream `<iframe>` embeds.
+- **Admin Studio (`/admin`)**
+  - **Add, edit, show/hide, delete, and reorder sections** (drag-and-drop or arrow controls) with safe media reassignment on delete.
+  - **Section Background Picker**: solid color presets & custom color picker, gradients, textured tone, or background image (from gallery or any S3/R2 URL) with overlay opacity slider, light/dark text contrast toggle, and live preview.
+  - **Media Library**: upload files via active storage adapter OR link S3 / R2 / Cloudflare Stream / external URLs; toggle item visibility; move items between sections; reorder within a section; quick-tag `Side` and `View`.
+  - **Hero & Storage Panel**: customize hero details, inspect non-secret storage adapter configuration checklists, and restore default demo data.
+
+## Quick Start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open:
+- Public Gallery: `http://localhost:3000`
+- Admin Studio: `http://localhost:3000/admin`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment & Admin Security
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local`:
 
-## Learn More
+```bash
+cp .env.example .env.local
+```
 
-To learn more about Next.js, take a look at the following resources:
+- When `ADMIN_PASSWORD` is **unset**, `/admin` opens immediately in Demo Mode (showing a banner reminder).
+- When `ADMIN_PASSWORD` is **set**, `/admin` and all mutating `/api/*` routes require signing in via an HttpOnly HMAC-SHA256 session cookie. Set `ADMIN_SESSION_SECRET` to a random string in production.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pluggable Storage Adapters (`src/lib/storage/`)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Media storage is abstracted behind `MediaStorageAdapter`:
 
-## Deploy on Vercel
+| Provider | Env Selector | Notes |
+| --- | --- | --- |
+| **Local Disk** | `MEDIA_STORAGE_PROVIDER=local` | Works out of the box; writes to `public/uploads/`. |
+| **Amazon S3** | `MEDIA_STORAGE_PROVIDER=s3` | Boilerplate adapter in `src/lib/storage/adapters/s3.ts`. Install `@aws-sdk/client-s3` & `@aws-sdk/s3-request-presigner` to wire live uploads/presigned PUTs. |
+| **Cloudflare R2** | `MEDIA_STORAGE_PROVIDER=r2` | S3-compatible zero-egress adapter in `src/lib/storage/adapters/r2.ts`. Set `R2_*` env vars and wire the S3 SDK with `region: "auto"`. |
+| **Cloudflare Stream** | `MEDIA_STORAGE_PROVIDER=cloudflare-stream` | Adaptive video streaming adapter in `src/lib/storage/adapters/cloudflare-stream.ts` with iframe playback, thumbnails, HLS helpers, and Direct Creator Uploads. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Even before enabling live cloud uploads, you can link existing S3, R2, Cloudflare Stream UID, or external URLs directly in **Admin Studio → Media Library → Add Media → Link S3 / R2 / Stream URL**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Swapping Persistence (`src/lib/repository/`)
+
+Gallery metadata defaults to atomic JSON file persistence (`data/gallery.json`, auto-seeded from `src/lib/seed/default-data.ts`).
+
+To switch to Postgres (Prisma/Drizzle), Supabase, Firestore, or MongoDB, implement the `GalleryRepository` interface defined in `src/lib/repository/types.ts` and swap the singleton exported by `src/lib/repository/index.ts`.
+
+## Sample Assets Note
+
+All sample photography and short H.264 teaser clips inside `public/media/` are self-contained demo assets illustrating the Tuscan villa editorial theme. Replace them with your own wedding media via `/admin` or your cloud storage bucket.
+
+## Scripts
+
+- `npm run dev` — Start development server
+- `npm run build` — Production build
+- `npm run start` — Serve production build
+- `npm run lint` — Run ESLint
