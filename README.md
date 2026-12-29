@@ -14,11 +14,16 @@ A Next.js (App Router, TypeScript, Vanilla CSS) boilerplate for hosting wedding 
   - **Zoomable Lightbox Modal**:
     - Zoom buttons (`−`, readout, `+`, reset), mouse-wheel zoom, double-click zoom (`1x` ↔ `2.25x`), and pointer drag-to-pan.
     - Left & right navigation arrows stepping seamlessly across every visible filtered item (plus keyboard `←`, `→`, `Esc`, `+`, `-`, `0`, and touch swipe).
-    - Plays native MP4/WebM videos (Local, S3, R2) and Cloudflare Stream `<iframe>` embeds.
+    - Plays native MP4/WebM videos (Local, S3, R2) and Cloudflare Stream `<iframe>` embeds while automatically ducking background audio.
+  - **Ambient Soundtrack & Smooth Crossfades**:
+    - Dual-deck equal-power crossfade engine (`src/lib/audio-engine.ts`) smoothly fades out the outgoing song and fades in the incoming song as guests scroll between chapters.
+    - Falls back to a configurable **Universal Song** on the hero, footer, and any section without custom audio (or fades to silence for muted sections).
+    - Controlled via the discreet bottom-left soundtrack pill and synced volume/play controls inside the hamburger drawer.
 - **Admin Studio (`/admin`)**
-  - **Add, edit, show/hide, delete, and reorder sections** (drag-and-drop or arrow controls) with safe media reassignment on delete.
+  - **Add, edit, show/hide, delete, and reorder sections** (drag-and-drop or arrow controls) with safe media reassignment on delete and per-section soundtrack assignment.
   - **Section Background Picker**: solid color presets & custom color picker, gradients, textured tone, or background image (from gallery or any S3/R2 URL) with overlay opacity slider, light/dark text contrast toggle, and live preview.
   - **Media Library**: upload files via active storage adapter OR link S3 / R2 / Cloudflare Stream / external URLs; toggle item visibility; move items between sections; reorder within a section; quick-tag `Side` and `View`.
+  - **Soundtrack & Audio Manager**: choose the **Universal Song**, adjust crossfade duration (`0.5s`–`4.0s`) and default volume, assign songs or silence per section, preview tracks, and upload MP3/M4A/OGG/WAV/AAC/FLAC files or link S3/R2 audio URLs.
   - **Hero & Storage Panel**: customize hero details, inspect non-secret storage adapter configuration checklists, and restore default demo data.
 
 ## Quick Start
@@ -64,7 +69,7 @@ To switch to Postgres (Prisma/Drizzle), Supabase, Firestore, or MongoDB, impleme
 
 ## Sample Assets Note
 
-All sample photography and short H.264 teaser clips inside `public/media/` are self-contained demo assets illustrating the Tuscan villa editorial theme. Replace them with your own wedding media via `/admin` or your cloud storage bucket.
+All sample photography, short H.264 teaser clips, and seamless ambient wedding audio loops inside `public/media/` are self-contained demo assets illustrating the Tuscan villa editorial theme. Replace them with your own wedding media and soundtrack via `/admin` or your cloud storage bucket.
 
 ## Scripts
 

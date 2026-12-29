@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { Music } from "lucide-react";
 import type { MediaItem, WeddingSection } from "@/types/gallery";
 import { MediaCard } from "./MediaCard";
 
@@ -8,6 +9,7 @@ interface GallerySectionProps {
   section: WeddingSection;
   index: number;
   items: MediaItem[];
+  customTrackTitle?: string;
   onSelectMedia: (item: MediaItem) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
@@ -17,6 +19,7 @@ export function GallerySection({
   section,
   index,
   items,
+  customTrackTitle,
   onSelectMedia,
   onResetFilters,
   hasActiveFilters,
@@ -79,9 +82,17 @@ export function GallerySection({
               {section.title}
             </h2>
           </div>
-          <span className="section-count-badge">
-            {items.length} {items.length === 1 ? "moment" : "moments"}
-          </span>
+          <div className="section-sticky-right">
+            {customTrackTitle && (
+              <span className="section-audio-tag" title={`Section track: ${customTrackTitle}`}>
+                <Music size={11} aria-hidden="true" />
+                {customTrackTitle}
+              </span>
+            )}
+            <span className="section-count-badge">
+              {items.length} {items.length === 1 ? "moment" : "moments"}
+            </span>
+          </div>
         </div>
       </div>
 

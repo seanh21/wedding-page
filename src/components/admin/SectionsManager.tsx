@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type {
+  AudioTrack,
   MediaItem,
   SectionBackground,
   SectionLayout,
@@ -23,6 +24,7 @@ import { BackgroundPicker } from "./BackgroundPicker";
 interface SectionsManagerProps {
   sections: WeddingSection[];
   media: MediaItem[];
+  audioTracks: AudioTrack[];
   onRefresh: () => Promise<void>;
   onNotify: (message: string, tone?: "default" | "error") => void;
 }
@@ -36,6 +38,7 @@ const DEFAULT_NEW_BG: SectionBackground = {
 export function SectionsManager({
   sections,
   media,
+  audioTracks,
   onRefresh,
   onNotify,
 }: SectionsManagerProps) {
@@ -52,6 +55,7 @@ export function SectionsManager({
   const [layout, setLayout] = useState<SectionLayout>("editorial");
   const [visible, setVisible] = useState(true);
   const [background, setBackground] = useState<SectionBackground>(DEFAULT_NEW_BG);
+  const [audioTrackId, setAudioTrackId] = useState<string>("");
 
   const openCreateModal = () => {
     setTitle("");
@@ -60,6 +64,7 @@ export function SectionsManager({
     setLayout("editorial");
     setVisible(true);
     setBackground(DEFAULT_NEW_BG);
+    setAudioTrackId("");
     setEditing("new");
   };
 
@@ -70,6 +75,7 @@ export function SectionsManager({
     setLayout(section.layout);
     setVisible(section.visible);
     setBackground(section.background);
+    setAudioTrackId(section.audioTrackId || "");
     setEditing(section);
   };
 
@@ -94,6 +100,7 @@ export function SectionsManager({
           layout,
           visible,
           background,
+          audioTrackId: audioTrackId || null,
         }),
       });
       if (!res.ok) {
@@ -310,6 +317,14 @@ export function SectionsManager({
                 <span className="section-row-meta">
                   {section.eyebrow} · {itemCount} {itemCount === 1 ? "item" : "items"} ·{" "}
                   {section.layout} layout
+                  {section.audioTrackId === "none"
+                    ? " · Silent"
+                    : section.audioTrackId
+                      ? ` · ♪ ${
+                          audioTracks.find((t) => t.id === section.audioTrackId)?.title ??
+                          "Custom audio"
+                        }`
+                      : ""}
                 </span>
               </div>
 
@@ -444,6 +459,26 @@ export function SectionsManager({
                     {visible ? <Eye size={15} /> : <EyeOff size={15} />}
                     {visible ? "Visible on public page" : "Hidden draft"}
                   </button>
+                </div>
+                <div className="form-field" data-span="2">
+                  <label className="form-label" htmlFor="sec-audio-select">
+                    Section Soundtrack
+                  </label>
+                  <select
+                    id="sec-audio-select"
+                    className="form-select"
+                    value={audioTrackId}
+                    onChange={(e) => setAudioTrackId(e.target.value)}
+                  >
+                    <option value="">Universal Song (Default)</option>
+                    {audioTracks.map((track) => (
+                      <option key={track.id} value={track.id}>
+                        ♪ {track.title}
+                        {track.artist ? ` — ${track.artist}` : ""}
+                      </option>
+                    ))}
+                    <option value="none">Silence (fade out on this section)</option>
+                  </select>
                 </div>
               </div>
 

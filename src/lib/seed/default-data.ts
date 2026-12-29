@@ -13,6 +13,41 @@ export const defaultSeedData: GalleryData = {
     footerNote:
       "With gratitude to every family member and friend who traveled to share this weekend with us.",
   },
+  audioSettings: {
+    enabled: true,
+    universalTrackId: "aud-universal-prelude",
+    crossfadeMs: 1600,
+    defaultVolume: 0.55,
+  },
+  audioTracks: [
+    {
+      id: "aud-universal-prelude",
+      title: "Villa Morning Prelude",
+      artist: "Ambient Piano Ensemble",
+      url: "/media/audio/universal-villa-prelude.mp3",
+      storageProvider: "local",
+      durationSeconds: 20,
+      createdAt: "2025-10-20T08:00:00Z",
+    },
+    {
+      id: "aud-ceremony-grove",
+      title: "Beneath the Olive Trees",
+      artist: "Garden Harp & Strings",
+      url: "/media/audio/ceremony-olive-grove.mp3",
+      storageProvider: "local",
+      durationSeconds: 20,
+      createdAt: "2025-10-20T08:01:00Z",
+    },
+    {
+      id: "aud-reception-waltz",
+      title: "Courtyard Twilight Waltz",
+      artist: "Warm Keys Trio",
+      url: "/media/audio/reception-twilight-waltz.mp3",
+      storageProvider: "local",
+      durationSeconds: 20,
+      createdAt: "2025-10-20T08:02:00Z",
+    },
+  ],
   sections: [
     {
       id: "sec-preparations",
@@ -29,6 +64,7 @@ export const defaultSeedData: GalleryData = {
         color: "#FAF6F0",
         theme: "light",
       },
+      audioTrackId: null,
     },
     {
       id: "sec-ceremony",
@@ -46,6 +82,7 @@ export const defaultSeedData: GalleryData = {
           "linear-gradient(180deg, #F6EFE5 0%, #EFE5D5 52%, #F8F3EC 100%)",
         theme: "light",
       },
+      audioTrackId: "aud-ceremony-grove",
     },
     {
       id: "sec-portraits",
@@ -64,6 +101,7 @@ export const defaultSeedData: GalleryData = {
         color: "#221E1A",
         theme: "dark",
       },
+      audioTrackId: null,
     },
     {
       id: "sec-reception",
@@ -80,6 +118,7 @@ export const defaultSeedData: GalleryData = {
         color: "#1C1917",
         theme: "dark",
       },
+      audioTrackId: "aud-reception-waltz",
     },
     {
       id: "sec-afterparty",
@@ -97,6 +136,7 @@ export const defaultSeedData: GalleryData = {
           "linear-gradient(160deg, #1E1A18 0%, #2C241E 50%, #171412 100%)",
         theme: "dark",
       },
+      audioTrackId: null,
     },
   ],
   media: [

@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
     visible?: boolean;
     layout?: string;
     background?: Partial<SectionBackground>;
+    audioTrackId?: string | null;
   };
 
   if (!body.title?.trim()) {
@@ -50,6 +51,11 @@ export async function POST(req: NextRequest) {
     theme: bgInput.theme === "dark" ? "dark" : "light",
   };
 
+  const audioTrackId =
+    typeof body.audioTrackId === "string" && body.audioTrackId.trim()
+      ? body.audioTrackId.trim()
+      : null;
+
   const created = await galleryRepository.createSection({
     title: body.title.trim(),
     slug: body.slug?.trim() || body.title.trim(),
@@ -58,6 +64,7 @@ export async function POST(req: NextRequest) {
     visible: typeof body.visible === "boolean" ? body.visible : true,
     layout: isValidLayout(body.layout) ? body.layout : "editorial",
     background,
+    audioTrackId,
   });
 
   return NextResponse.json(created, { status: 201 });

@@ -43,6 +43,11 @@ export async function PATCH(
     }
     patch.background = bg as SectionBackground;
   }
+  if (body.audioTrackId === null) {
+    patch.audioTrackId = null;
+  } else if (typeof body.audioTrackId === "string") {
+    patch.audioTrackId = body.audioTrackId.trim() || null;
+  }
 
   const updated = await galleryRepository.updateSection(id, patch);
   if (!updated) {

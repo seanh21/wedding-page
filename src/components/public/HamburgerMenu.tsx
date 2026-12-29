@@ -2,13 +2,34 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Menu, Settings2, X } from "lucide-react";
+import {
+  Menu,
+  Music,
+  Pause,
+  Play,
+  Settings2,
+  Volume2,
+  X,
+} from "lucide-react";
 import type {
   GalleryFilterState,
   MediaPerspective,
   MediaSide,
   WeddingSection,
 } from "@/types/gallery";
+
+interface DrawerSoundtrackState {
+  available: boolean;
+  enabled: boolean;
+  isPlaying: boolean;
+  isCrossfading: boolean;
+  trackTitle: string | null;
+  trackArtist?: string;
+  contextLabel: string;
+  volume: number;
+  onToggle: () => void;
+  onChangeVolume: (volume: number) => void;
+}
 
 interface HamburgerMenuProps {
   open: boolean;
@@ -20,6 +41,7 @@ interface HamburgerMenuProps {
   activeSectionId: string | null;
   buttonSurface: "light" | "dark";
   filters: GalleryFilterState;
+  soundtrack: DrawerSoundtrackState;
   onChangeSide: (side: MediaSide) => void;
   onChangePerspective: (perspective: MediaPerspective) => void;
   onNavigateSection: (slug: string) => void;
@@ -47,6 +69,7 @@ export function HamburgerMenu({
   activeSectionId,
   buttonSurface,
   filters,
+  soundtrack,
   onChangeSide,
   onChangePerspective,
   onNavigateSection,
@@ -160,6 +183,58 @@ export function HamburgerMenu({
               ))}
             </ul>
           </nav>
+
+          {soundtrack.available && (
+            <div className="drawer-soundtrack-card" id="drawer-soundtrack-card">
+              <div className="drawer-section-label" style={{ marginBottom: "0.65rem" }}>
+                Soundtrack
+              </div>
+              <div className="drawer-soundtrack-row">
+                <button
+                  id="drawer-soundtrack-toggle"
+                  type="button"
+                  className="icon-circle-btn"
+                  aria-label={soundtrack.enabled ? "Pause soundtrack" : "Play soundtrack"}
+                  onClick={soundtrack.onToggle}
+                >
+                  {soundtrack.enabled && soundtrack.isPlaying ? (
+                    <Pause size={15} />
+                  ) : (
+                    <Play size={15} style={{ marginLeft: 1 }} />
+                  )}
+                </button>
+                <div className="drawer-soundtrack-meta">
+                  <span className="drawer-soundtrack-title">
+                    <Music size={12} aria-hidden="true" />
+                    {soundtrack.trackTitle || "Silent chapter"}
+                  </span>
+                  <span className="drawer-soundtrack-sub">
+                    {soundtrack.isCrossfading
+                      ? "Smooth crossfade…"
+                      : soundtrack.trackArtist
+                        ? `${soundtrack.trackArtist} · ${soundtrack.contextLabel}`
+                        : soundtrack.contextLabel}
+                  </span>
+                </div>
+              </div>
+              <div className="drawer-soundtrack-volume">
+                <Volume2 size={14} color="var(--muted-stone)" aria-hidden="true" />
+                <input
+                  id="drawer-soundtrack-volume"
+                  type="range"
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  aria-label="Soundtrack volume"
+                  value={soundtrack.volume}
+                  onChange={(e) => soundtrack.onChangeVolume(Number(e.target.value))}
+                />
+                <span className="drawer-volume-readout">
+                  {Math.round(soundtrack.volume * 100)}%
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="drawer-filters">
             <div className="drawer-section-label" style={{ marginBottom: 0 }}>

@@ -97,7 +97,7 @@ export class S3StorageAdapter implements MediaStorageAdapter {
     url: string;
     storageKey?: string;
     streamUid?: string;
-    kind: MediaKind;
+    kind: MediaKind | "audio";
   }): string {
     if (item.url) return item.url;
     const baseUrl = process.env.S3_PUBLIC_BASE_URL?.trim();

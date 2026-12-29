@@ -22,6 +22,24 @@ export interface SectionBackground {
   theme: SectionTheme;
 }
 
+export interface AudioTrack {
+  id: string;
+  title: string;
+  artist?: string;
+  url: string;
+  storageProvider: MediaStorageProviderId;
+  storageKey?: string;
+  durationSeconds?: number;
+  createdAt: string;
+}
+
+export interface AudioSettings {
+  enabled: boolean;
+  universalTrackId: string | null;
+  crossfadeMs: number;
+  defaultVolume: number; // 0.05 to 1.0
+}
+
 export interface WeddingSection {
   id: string;
   slug: string;
@@ -32,6 +50,13 @@ export interface WeddingSection {
   visible: boolean;
   layout: SectionLayout;
   background: SectionBackground;
+  /**
+   * Optional per-section soundtrack assignment:
+   * - `null` / `undefined`: inherit Universal Song
+   * - `"none"`: silence (fade out) on this section
+   * - `<trackId>`: play specific track from `audioTracks`
+   */
+  audioTrackId?: string | null;
 }
 
 export interface MediaItem {
@@ -71,6 +96,8 @@ export interface SiteSettings {
 
 export interface GalleryData {
   settings: SiteSettings;
+  audioSettings: AudioSettings;
+  audioTracks: AudioTrack[];
   sections: WeddingSection[];
   media: MediaItem[];
 }

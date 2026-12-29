@@ -20,6 +20,16 @@ const ALLOWED_MIME_TYPES = new Set([
   "video/mp4",
   "video/webm",
   "video/quicktime",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/aac",
+  "audio/webm",
+  "audio/flac",
 ]);
 
 function sanitizeFileName(name: string): string {
@@ -64,7 +74,7 @@ export class LocalDiskStorageAdapter implements MediaStorageAdapter {
   async uploadFile(input: UploadInput): Promise<UploadResult> {
     if (!ALLOWED_MIME_TYPES.has(input.mimeType)) {
       throw new Error(
-        `Unsupported file type (${input.mimeType}). Upload JPG, PNG, WebP, AVIF, GIF, MP4, WebM, or MOV.`
+        `Unsupported file type (${input.mimeType}). Upload JPG, PNG, WebP, AVIF, GIF, MP4, WebM, MOV, MP3, M4A, OGG, WAV, AAC, or FLAC.`
       );
     }
     if (input.bytes.byteLength > MAX_UPLOAD_BYTES) {
@@ -86,7 +96,9 @@ export class LocalDiskStorageAdapter implements MediaStorageAdapter {
       thumbnailUrl:
         input.kind === "image"
           ? publicUrl
-          : "/media/images/hero-ceremony-garden.jpg",
+          : input.kind === "audio"
+            ? ""
+            : "/media/images/hero-ceremony-garden.jpg",
       storageProvider: "local",
       storageKey: fileName,
     };
@@ -96,7 +108,7 @@ export class LocalDiskStorageAdapter implements MediaStorageAdapter {
     url: string;
     storageKey?: string;
     streamUid?: string;
-    kind: MediaKind;
+    kind: MediaKind | "audio";
   }): string {
     if (item.url) return item.url;
     if (item.storageKey) return `/uploads/${item.storageKey}`;

@@ -790,3 +790,142 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Soundtrack & Audio Admin Styles ---- */
+.audio-assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.audio-assign-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 340px);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+  background: #faf8f5;
+}
+
+.audio-assign-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.audio-assign-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.audio-assign-meta {
+  font-size: 0.76rem;
+  color: var(--muted-stone);
+}
+
+.audio-track-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 1rem;
+}
+
+.audio-track-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  background: #fcfaf6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.audio-track-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.audio-track-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  margin: 0;
+  line-height: 1.1;
+}
+
+.audio-track-artist {
+  font-size: 0.78rem;
+  color: var(--muted-stone);
+  margin: 0.15rem 0 0;
+}
+
+.audio-preview-player {
+  width: 100%;
+  height: 36px;
+}
+
+.audio-usage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.audio-usage-chip {
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: rgba(28, 25, 23, 0.06);
+  color: var(--charcoal);
+}
+
+.audio-usage-chip[data-tone="universal"] {
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.audio-usage-chip[data-tone="section"] {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.range-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--bronze);
+}
+
+.range-readout {
+  min-width: 3.1rem;
+  text-align: right;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--bronze);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .audio-assign-row {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .audio-track-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

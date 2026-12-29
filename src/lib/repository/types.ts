@@ -1,4 +1,6 @@
 import type {
+  AudioSettings,
+  AudioTrack,
   GalleryData,
   MediaItem,
   SiteSettings,
@@ -17,6 +19,16 @@ export interface GalleryRepository {
   getAll(): Promise<GalleryData>;
   getPublic(): Promise<GalleryData>;
   updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings>;
+
+  updateAudioSettings(patch: Partial<AudioSettings>): Promise<AudioSettings>;
+  createAudioTrack(
+    input: Omit<AudioTrack, "id" | "createdAt">
+  ): Promise<AudioTrack>;
+  updateAudioTrack(
+    id: string,
+    patch: Partial<Omit<AudioTrack, "id" | "createdAt">>
+  ): Promise<AudioTrack | null>;
+  deleteAudioTrack(id: string): Promise<AudioTrack | null>;
 
   createSection(
     input: Omit<WeddingSection, "id" | "order"> & { order?: number }

@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { defaultSeedData } from "@/lib/seed/default-data";
 import type {
+  AudioSettings,
+  AudioTrack,
   GalleryData,
   MediaItem,
   SiteSettings,
@@ -53,10 +55,36 @@ export class JsonFileGalleryRepository implements GalleryRepository {
   private writeQueue: Promise<unknown> = Promise.resolve();
   private inMemoryFallback: GalleryData | null = null;
 
+  private normalizeAudioFields(parsed: Partial<GalleryData>): GalleryData {
+    const audioSettings: AudioSettings = parsed.audioSettings
+      ? {
+          ...cloneData(defaultSeedData.audioSettings),
+          ...parsed.audioSettings,
+        }
+      : cloneData(defaultSeedData.audioSettings);
+    const audioTracks: AudioTrack[] = Array.isArray(parsed.audioTracks)
+      ? parsed.audioTracks
+      : cloneData(defaultSeedData.audioTracks);
+
+    return {
+      settings: parsed.settings ?? cloneData(defaultSeedData.settings),
+      audioSettings,
+      audioTracks,
+      sections: Array.isArray(parsed.sections)
+        ? parsed.sections
+        : cloneData(defaultSeedData.sections),
+      media: Array.isArray(parsed.media)
+        ? parsed.media
+        : cloneData(defaultSeedData.media),
+    };
+  }
+
   private async ensureLoaded(): Promise<GalleryData> {
     try {
       const raw = await fs.readFile(DATA_FILE_PATH, "utf8");
-      const parsed = JSON.parse(raw) as GalleryData;
+      const parsed = this.normalizeAudioFields(
+        JSON.parse(raw) as Partial<GalleryData>
+      );
       this.inMemoryFallback = parsed;
       return cloneData(parsed);
     } catch (error) {
@@ -101,6 +129,8 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     const data = await this.ensureLoaded();
     return {
       settings: data.settings,
+      audioSettings: data.audioSettings,
+      audioTracks: [...data.audioTracks],
       sections: [...data.sections].sort((a, b) => a.order - b.order),
       media: [...data.media].sort((a, b) => a.order - b.order),
     };
@@ -115,6 +145,8 @@ export class JsonFileGalleryRepository implements GalleryRepository {
     );
     return {
       settings: data.settings,
+      audioSettings: data.audioSettings,
+      audioTracks: data.audioTracks,
       sections: visibleSections,
       media: visibleMedia,
     };
@@ -127,6 +159,79 @@ export class JsonFileGalleryRepository implements GalleryRepository {
       data.settings = updated;
       await this.persist(data);
       return updated;
+    });
+  }
+
+  async updateAudioSettings(
+    patch: Partial<AudioSettings>
+  ): Promise<AudioSettings> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const updated: AudioSettings = { ...data.audioSettings, ...patch };
+      data.audioSettings = updated;
+      await this.persist(data);
+      return updated;
+    });
+  }
+
+  async createAudioTrack(
+    input: Omit<AudioTrack, "id" | "createdAt">
+  ): Promise<AudioTrack> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const track: AudioTrack = {
+        ...input,
+        id: `aud-${randomUUID().slice(0, 8)}`,
+        createdAt: new Date().toISOString(),
+      };
+      data.audioTracks = [...data.audioTracks, track];
+      await this.persist(data);
+      return track;
+    });
+  }
+
+  async updateAudioTrack(
+    id: string,
+    patch: Partial<Omit<AudioTrack, "id" | "createdAt">>
+  ): Promise<AudioTrack | null> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const idx = data.audioTracks.findIndex((t) => t.id === id);
+      if (idx === -1) return null;
+      const current = data.audioTracks[idx];
+      const updated: AudioTrack = {
+        ...current,
+        ...patch,
+        id: current.id,
+        createdAt: current.createdAt,
+      };
+      data.audioTracks[idx] = updated;
+      await this.persist(data);
+      return updated;
+    });
+  }
+
+  async deleteAudioTrack(id: string): Promise<AudioTrack | null> {
+    return this.runSerialized(async () => {
+      const data = await this.ensureLoaded();
+      const target = data.audioTracks.find((t) => t.id === id);
+      if (!target) return null;
+
+      data.audioTracks = data.audioTracks.filter((t) => t.id !== id);
+      if (data.audioSettings.universalTrackId === id) {
+        data.audioSettings = {
+          ...data.audioSettings,
+          universalTrackId: null,
+        };
+      }
+      data.sections = data.sections.map((section) =>
+        section.audioTrackId === id
+          ? { ...section, audioTrackId: null }
+          : section
+      );
+
+      await this.persist(data);
+      return target;
     });
   }
 

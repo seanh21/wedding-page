@@ -93,7 +93,7 @@ export class R2StorageAdapter implements MediaStorageAdapter {
     url: string;
     storageKey?: string;
     streamUid?: string;
-    kind: MediaKind;
+    kind: MediaKind | "audio";
   }): string {
     if (item.url) return item.url;
     const baseUrl = process.env.R2_PUBLIC_BASE_URL?.trim();

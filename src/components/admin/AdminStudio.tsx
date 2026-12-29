@@ -8,6 +8,7 @@ import {
   Layers,
   Lock,
   LogOut,
+  Music,
   Settings,
   ShieldAlert,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import type {
   MediaStorageProviderId,
   StorageAdapterStatus,
 } from "@/types/gallery";
+import { AudioManager } from "./AudioManager";
 import { MediaManager } from "./MediaManager";
 import { SectionsManager } from "./SectionsManager";
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
@@ -30,7 +32,7 @@ interface AdminStudioProps {
   } | null;
 }
 
-type AdminTab = "sections" | "media" | "settings";
+type AdminTab = "sections" | "media" | "audio" | "settings";
 
 export function AdminStudio({
   initialAuthRequired,
@@ -237,6 +239,16 @@ export function AdminStudio({
             {hiddenMediaCount > 0 ? ` · ${hiddenMediaCount} hidden` : ""})
           </button>
           <button
+            id="admin-tab-audio"
+            type="button"
+            className="admin-tab"
+            data-active={tab === "audio" ? "true" : "false"}
+            onClick={() => setTab("audio")}
+          >
+            <Music size={15} />
+            Soundtrack &amp; Audio ({data.audioTracks.length})
+          </button>
+          <button
             id="admin-tab-settings"
             type="button"
             className="admin-tab"
@@ -252,6 +264,7 @@ export function AdminStudio({
           <SectionsManager
             sections={data.sections}
             media={data.media}
+            audioTracks={data.audioTracks}
             onRefresh={refreshData}
             onNotify={notify}
           />
@@ -261,6 +274,17 @@ export function AdminStudio({
           <MediaManager
             sections={data.sections}
             media={data.media}
+            activeStorageProvider={storage.activeProvider}
+            onRefresh={refreshData}
+            onNotify={notify}
+          />
+        )}
+
+        {tab === "audio" && (
+          <AudioManager
+            audioSettings={data.audioSettings}
+            audioTracks={data.audioTracks}
+            sections={data.sections}
             activeStorageProvider={storage.activeProvider}
             onRefresh={refreshData}
             onNotify={notify}

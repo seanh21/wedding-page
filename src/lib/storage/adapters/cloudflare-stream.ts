@@ -108,7 +108,7 @@ export class CloudflareStreamStorageAdapter implements MediaStorageAdapter {
   async uploadFile(input: UploadInput): Promise<UploadResult> {
     if (input.kind !== "video") {
       throw new Error(
-        "Cloudflare Stream handles videos only. Pair it with S3 or R2 for still photography."
+        "Cloudflare Stream handles videos only. Pair it with Local Disk, Amazon S3, or Cloudflare R2 for photos and audio tracks."
       );
     }
     const { uploadURL, uid } = await this.createDirectCreatorUpload();
@@ -148,7 +148,7 @@ export class CloudflareStreamStorageAdapter implements MediaStorageAdapter {
     url: string;
     storageKey?: string;
     streamUid?: string;
-    kind: MediaKind;
+    kind: MediaKind | "audio";
   }): string {
     if (item.streamUid) return this.buildIframeUrl(item.streamUid);
     if (item.url) return item.url;

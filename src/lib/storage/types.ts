@@ -8,7 +8,7 @@ export interface UploadInput {
   fileName: string;
   mimeType: string;
   bytes: Buffer;
-  kind: MediaKind;
+  kind: MediaKind | "audio";
 }
 
 export interface UploadResult {
@@ -45,7 +45,7 @@ export interface MediaStorageAdapter {
     url: string;
     storageKey?: string;
     streamUid?: string;
-    kind: MediaKind;
+    kind: MediaKind | "audio";
   }): string;
   deleteObject(storageKey?: string): Promise<boolean>;
 }
